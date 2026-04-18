@@ -1,38 +1,38 @@
 from database import db
-from datetime import datetime
-import hashlib
+from extensions import bcrypt
+from datetime import datetime, timezone
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
 
 class User(db.Model):
     __tablename__ = 'users'
 
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), nullable=False)
-    email = db.Column(db.String(150), unique=True, nullable=False)
-    password = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(50), default='user')
-    active = db.Column(db.Boolean, default=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    id         = db.Column(db.Integer, primary_key=True)
+    name       = db.Column(db.String(100), nullable=False)
+    email      = db.Column(db.String(150), unique=True, nullable=False)
+    password   = db.Column(db.String(255), nullable=False)
+    role       = db.Column(db.String(50), default='user')
+    active     = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=_now)
 
-    def to_dict(self):
+    def to_public_dict(self):
         return {
-            'id': self.id,
-            'name': self.name,
-            'email': self.email,
-            'password': self.password,
-            'role': self.role,
-            'active': self.active,
-            'created_at': str(self.created_at)
+            'id':         self.id,
+            'name':       self.name,
+            'email':      self.email,
+            'role':       self.role,
+            'active':     self.active,
+            'created_at': str(self.created_at),
         }
 
     def set_password(self, pwd):
-
-        self.password = hashlib.md5(pwd.encode()).hexdigest()
+        self.password = bcrypt.generate_password_hash(pwd, rounds=12).decode('utf-8')
 
     def check_password(self, pwd):
-        return self.password == hashlib.md5(pwd.encode()).hexdigest()
+        return bcrypt.check_password_hash(self.password, pwd)
 
     def is_admin(self):
-        if self.role == 'admin':
-            return True
-        else:
-            return False
+        return self.role == 'admin'
